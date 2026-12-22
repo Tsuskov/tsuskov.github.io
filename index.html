@@ -13,13 +13,15 @@
         <meta property="og:description" content="Developer in Berlin, building an LLM stack from scratch in Rust." />
         <meta property="og:image" content="https://tsuskov.github.io/og.png" />
         <meta name="twitter:card" content="summary_large_image" />
-        <link rel="stylesheet" href="style.css?v=7" />
+        <link rel="stylesheet" href="style.css?v=8" />
     </head>
     <body>
-        <main class="container">
-            <header class="profile">
-                <img id="avatar" width="280" height="280" alt="tsuskov" />
-                <h1 class="profile-name">Tim Suskov</h1>
+        <header class="hero" id="hero">
+            <canvas id="scene" aria-hidden="true"></canvas>
+            <div class="profile">
+                <h1 class="profile-name">
+                    <svg viewBox="0 0 54 7" role="img" aria-label="Tim Suskov" shape-rendering="crispEdges"><path fill="currentColor" d="M0 0h5v1h-5zM2 1h1v1h-1zM2 2h1v1h-1zM2 3h1v1h-1zM2 4h1v1h-1zM2 5h1v1h-1zM2 6h1v1h-1zM6 0h3v1h-3zM7 1h1v1h-1zM7 2h1v1h-1zM7 3h1v1h-1zM7 4h1v1h-1zM7 5h1v1h-1zM6 6h3v1h-3zM10 0h1v1h-1zM14 0h1v1h-1zM10 1h2v1h-2zM13 1h2v1h-2zM10 2h1v1h-1zM12 2h1v1h-1zM14 2h1v1h-1zM10 3h1v1h-1zM12 3h1v1h-1zM14 3h1v1h-1zM10 4h1v1h-1zM14 4h1v1h-1zM10 5h1v1h-1zM14 5h1v1h-1zM10 6h1v1h-1zM14 6h1v1h-1zM20 0h4v1h-4zM19 1h1v1h-1zM19 2h1v1h-1zM20 3h3v1h-3zM23 4h1v1h-1zM23 5h1v1h-1zM19 6h4v1h-4zM25 0h1v1h-1zM29 0h1v1h-1zM25 1h1v1h-1zM29 1h1v1h-1zM25 2h1v1h-1zM29 2h1v1h-1zM25 3h1v1h-1zM29 3h1v1h-1zM25 4h1v1h-1zM29 4h1v1h-1zM25 5h1v1h-1zM29 5h1v1h-1zM26 6h3v1h-3zM32 0h4v1h-4zM31 1h1v1h-1zM31 2h1v1h-1zM32 3h3v1h-3zM35 4h1v1h-1zM35 5h1v1h-1zM31 6h4v1h-4zM37 0h1v1h-1zM41 0h1v1h-1zM37 1h1v1h-1zM40 1h1v1h-1zM37 2h1v1h-1zM39 2h1v1h-1zM37 3h2v1h-2zM37 4h1v1h-1zM39 4h1v1h-1zM37 5h1v1h-1zM40 5h1v1h-1zM37 6h1v1h-1zM41 6h1v1h-1zM44 0h3v1h-3zM43 1h1v1h-1zM47 1h1v1h-1zM43 2h1v1h-1zM47 2h1v1h-1zM43 3h1v1h-1zM47 3h1v1h-1zM43 4h1v1h-1zM47 4h1v1h-1zM43 5h1v1h-1zM47 5h1v1h-1zM44 6h3v1h-3zM49 0h1v1h-1zM53 0h1v1h-1zM49 1h1v1h-1zM53 1h1v1h-1zM49 2h1v1h-1zM53 2h1v1h-1zM49 3h1v1h-1zM53 3h1v1h-1zM49 4h1v1h-1zM53 4h1v1h-1zM50 5h1v1h-1zM52 5h1v1h-1zM51 6h1v1h-1z" /></svg>
+                </h1>
                 <p class="profile-sub">
                     Berlin ·
                     <a href="https://github.com/tsuskov">github.com/tsuskov</a>
@@ -35,8 +37,10 @@
                     <a href="#play" data-i18n="nav.play">play</a>
                     <button type="button" class="lang-toggle" id="lang-toggle" aria-label="Sprache wechseln / switch language">DE</button>
                 </nav>
-            </header>
+            </div>
+        </header>
 
+        <main class="container">
             <section class="section" id="contributions">
                 <h2 class="section-title" data-i18n="title.contributions">Contributions</h2>
                 <p class="section-sub" id="contrib-total"></p>
@@ -102,7 +106,7 @@
                         data-name="Backpropagation"
                         data-desc="I implemented it by hand for Hephaistos, and I still remember the moment the loss actually went down for the first time."
                         data-desc-de="Ich habe es für Hephaistos von Hand implementiert und erinnere mich noch genau an den Moment, als der Loss zum ersten Mal wirklich runterging.">
-                        <canvas class="fav-viz" width="16" height="16"></canvas>
+                        <canvas class="fav-viz"></canvas>
                         <span class="fav-tile-label">Backprop</span>
                     </button>
                     <button type="button" class="fav-tile" aria-pressed="false" data-viz="astar"
@@ -110,7 +114,7 @@
                         data-name="A*"
                         data-desc="I first used it for pathfinding in the small games I made when I started coding, and I've liked it ever since."
                         data-desc-de="Ich habe ihn zum ersten Mal fürs Pathfinding in meinen ersten kleinen Spielen benutzt und mag ihn seitdem.">
-                        <canvas class="fav-viz" width="16" height="16"></canvas>
+                        <canvas class="fav-viz"></canvas>
                         <span class="fav-tile-label">A*</span>
                     </button>
                     <button type="button" class="fav-tile" aria-pressed="false" data-viz="graph"
@@ -118,7 +122,7 @@
                         data-name="Graph"
                         data-desc="Sooner or later every project I start turns out to be a graph problem, so at some point I just accepted it."
                         data-desc-de="Früher oder später stellt sich jedes meiner Projekte als Graphenproblem heraus — irgendwann habe ich es einfach akzeptiert.">
-                        <canvas class="fav-viz" width="16" height="16"></canvas>
+                        <canvas class="fav-viz"></canvas>
                         <span class="fav-tile-label">Graph</span>
                     </button>
                     <button type="button" class="fav-tile" aria-pressed="false" data-viz="higgs"
@@ -126,7 +130,7 @@
                         data-name="Higgs boson" data-name-de="Higgs-Boson"
                         data-desc="I like that mass isn't something you have but an interaction you take part in — that idea got me into particle physics."
                         data-desc-de="Mir gefällt, dass Masse nichts ist, das man hat, sondern eine Wechselwirkung, an der man teilnimmt — diese Idee hat mich zur Teilchenphysik gebracht.">
-                        <canvas class="fav-viz" width="16" height="16"></canvas>
+                        <canvas class="fav-viz"></canvas>
                         <span class="fav-tile-label">Higgs</span>
                     </button>
                     <button type="button" class="fav-tile" aria-pressed="false" data-viz="gluon"
@@ -134,7 +138,7 @@
                         data-name="Gluon"
                         data-desc="It's the reason a quark can never be alone — I read about confinement in school and haven't fully gotten over it."
                         data-desc-de="Es ist der Grund, warum ein Quark nie allein sein kann — ich habe in der Schule von Confinement gelesen und bin bis heute nicht ganz darüber hinweg.">
-                        <canvas class="fav-viz" width="16" height="16"></canvas>
+                        <canvas class="fav-viz"></canvas>
                         <span class="fav-tile-label">Gluon</span>
                     </button>
                     <button type="button" class="fav-tile" aria-pressed="false" data-viz="neutrino"
@@ -142,7 +146,7 @@
                         data-name="Electron neutrino" data-name-de="Elektron-Neutrino"
                         data-desc="Trillions of them fly through you every second without leaving a trace — my go-to fact when someone asks why I like physics."
                         data-desc-de="Billionen davon fliegen jede Sekunde spurlos durch dich durch — mein Standard-Fakt, wenn jemand fragt, warum ich Physik mag.">
-                        <canvas class="fav-viz" width="16" height="16"></canvas>
+                        <canvas class="fav-viz"></canvas>
                         <span class="fav-tile-label" data-i18n="fav.label.neutrino">Electron neutrino</span>
                     </button>
                     <button type="button" class="fav-tile" aria-pressed="false" data-viz="titanium"
@@ -150,7 +154,7 @@
                         data-name="Titanium" data-name-de="Titan"
                         data-desc="Ever since chemistry class it's been my answer to 'favorite element' — light, strong, and it just doesn't corrode."
                         data-desc-de="Seit dem Chemieunterricht meine Antwort auf die Frage nach dem Lieblingselement — leicht, stabil, und es korrodiert einfach nicht.">
-                        <canvas class="fav-viz" width="16" height="16"></canvas>
+                        <canvas class="fav-viz"></canvas>
                         <span class="fav-tile-label" data-i18n="fav.label.titanium">Titanium</span>
                     </button>
                     <button type="button" class="fav-tile" aria-pressed="false" data-viz="planck"
@@ -158,7 +162,7 @@
                         data-name="Planck constant" data-name-de="Planck-Konstante"
                         data-desc="h = 6.626×10⁻³⁴ J·s — the idea that energy comes in smallest steps blew my mind in school, and it still does."
                         data-desc-de="h = 6,626×10⁻³⁴ J·s — dass Energie in kleinsten Schritten kommt, hat mich in der Schule umgehauen und tut es bis heute.">
-                        <canvas class="fav-viz" width="16" height="16"></canvas>
+                        <canvas class="fav-viz"></canvas>
                         <span class="fav-tile-label">Planck h</span>
                     </button>
                     <button type="button" class="fav-tile" aria-pressed="false" data-viz="emirp"
@@ -166,7 +170,7 @@
                         data-name="73 &amp; 37"
                         data-desc="Yes, I got this one from Sheldon Cooper — but I checked the math myself: mirror primes, the 21st and the 12th, and 73 in binary is a palindrome."
                         data-desc-de="Ja, das habe ich von Sheldon Cooper — aber nachgerechnet habe ich selbst: Spiegel-Primzahlen, die 21. und die 12., und 73 ist binär ein Palindrom.">
-                        <canvas class="fav-viz" width="16" height="16"></canvas>
+                        <canvas class="fav-viz"></canvas>
                         <span class="fav-tile-label">73 &amp; 37</span>
                     </button>
                     <button type="button" class="fav-tile" aria-pressed="false" data-viz="euler"
@@ -174,7 +178,7 @@
                         data-name="Leonhard Euler"
                         data-desc="Every time I think I've found something neat in math, it turns out Euler already did it around 1750 — at this point I just admire him."
                         data-desc-de="Jedes Mal, wenn ich denke, ich hätte etwas Schönes in der Mathematik gefunden, war Euler um 1750 schon da — inzwischen bewundere ich ihn einfach.">
-                        <canvas class="fav-viz" width="16" height="16"></canvas>
+                        <canvas class="fav-viz"></canvas>
                         <span class="fav-tile-label">Euler</span>
                     </button>
                     <button type="button" class="fav-tile" aria-pressed="false" data-viz="gauss"
@@ -182,7 +186,7 @@
                         data-name="Carl Friedrich Gauß"
                         data-desc="The story of him summing 1 to 100 as a schoolkid is half the reason I ended up in math — and his distribution shows up in every ML project I touch."
                         data-desc-de="Die Geschichte, wie er als Schulkind 1 bis 100 addiert hat, ist der halbe Grund, warum ich bei der Mathematik gelandet bin — und seine Verteilung taucht in jedem meiner ML-Projekte wieder auf.">
-                        <canvas class="fav-viz" width="16" height="16"></canvas>
+                        <canvas class="fav-viz"></canvas>
                         <span class="fav-tile-label">Gauß</span>
                     </button>
                     <button type="button" class="fav-tile" aria-pressed="false" data-viz="batman"
@@ -190,7 +194,7 @@
                         data-name="Batman"
                         data-desc="My first GitHub account was called Leg0Batman, so this one is non-negotiable."
                         data-desc-de="Mein erster GitHub-Account hieß Leg0Batman — das hier steht also nicht zur Debatte.">
-                        <canvas class="fav-viz" width="16" height="16"></canvas>
+                        <canvas class="fav-viz"></canvas>
                         <span class="fav-tile-label">Batman</span>
                     </button>
                 </div>
@@ -222,7 +226,8 @@
         </main>
 
         <script src="i18n.js?v=1"></script>
-        <script src="contributions.js?v=3"></script>
-        <script src="favorites.js?v=5"></script>
+        <script src="scene.js?v=1"></script>
+        <script src="contributions.js?v=4"></script>
+        <script src="favorites.js?v=6"></script>
     </body>
 </html>

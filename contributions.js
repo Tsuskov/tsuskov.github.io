@@ -20,12 +20,6 @@ async function fetchJSON(url, cacheKey) {
   }
 }
 
-// clean look: just the live avatar, rounded via CSS
-function loadAvatar() {
-  document.getElementById('avatar').src =
-    `https://avatars.githubusercontent.com/${USERNAME}`;
-}
-
 async function loadContributions() {
   const graph = document.getElementById('contrib-graph');
   try {
@@ -124,19 +118,6 @@ async function loadRepos() {
     list.textContent = L('Could not load repositories.', 'Repositories konnten nicht geladen werden.');
   }
 }
-
-// ── little fun: replay a one-shot animation class on click ──────────────
-function replayOnClick(el, cls) {
-  if (!el) return;
-  el.addEventListener('click', () => {
-    el.classList.remove(cls);
-    void el.offsetWidth; // reflow so the animation restarts
-    el.classList.add(cls);
-  });
-  el.addEventListener('animationend', () => el.classList.remove(cls));
-}
-
-replayOnClick(document.getElementById('avatar'), 'spin');
 
 // ── diversion: a tiny reflex game ───────────────────────────────────────
 (function reflexGame() {
@@ -249,7 +230,6 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-loadAvatar();
 loadContributions();
 loadProfile();
 loadRepos();

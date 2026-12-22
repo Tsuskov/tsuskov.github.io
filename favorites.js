@@ -1,13 +1,12 @@
-/* Favorites — tiny animated pixel-art visualizers on 16×16 canvases.
-   Palette: Mistral-style orange gradient + the site's contribution greens.
-   faint/ink sind fuer dunklen Grund gesetzt: faint ist ein dunkles Grau,
-   ink das helle Zeichen - auf hellem Grund waeren beide vertauscht.
-   Everything steps at ~7 fps for a chunky, deliberate pixel feel. */
+/* Favorites — tiny animated visualizers in the language of the lake scene:
+   the world is made of dots, whatever moves in it is made of pixels.
+   24×24 cells at 4 px each, the pixel size of the dino. Blue is the actor,
+   orange marks the one moment that matters. Steps at ~7 fps. */
 (() => {
+  const N = 24;
   const P = {
-    y: "#ffd800", o1: "#ffaf00", o2: "#ff8205", o3: "#fa500f", r: "#e10500",
-    g1: "#9be9a8", g2: "#40c463", g3: "#30a14e", g4: "#216e39",
-    b: "#6366f1", faint: "#2b2b2b", ink: "#ededed",
+    faint: "#5c5b56", dot: "#8f8d86", snow: "#faf9f5", night: "#141414",
+    blue: "#6f9fe0", deep: "#2f5597", orange: "#ff8205", signal: "#f5c542",
   };
 
   const px = (c, x, y, col) => {
@@ -18,288 +17,312 @@
     c.fillStyle = col;
     c.fillRect(x, y, w, h);
   };
+  // a dot centred on (x, y); r in cells
+  const dot = (c, x, y, r, col) => {
+    c.fillStyle = col;
+    c.beginPath();
+    c.arc(x, y, r, 0, 7);
+    c.fill();
+  };
   const at = (a, b, u) => a + (b - a) * u;
-  const line = (c, x0, y0, x1, y1, col) => {
-    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
-    for (let i = 0; i <= n; i++) px(c, at(x0, x1, i / n), at(y0, y1, i / n), col);
+  const dotted = (c, x0, y0, x1, y1, col = P.faint) => {
+    const n = Math.round(Math.hypot(x1 - x0, y1 - y0) / 2);
+    for (let i = 0; i <= n; i++) dot(c, at(x0, x1, i / n), at(y0, y1, i / n), 0.32, col);
   };
-
-  /* 3×5 pixel font — only the glyphs we actually need */
-  const GLYPH = {
-    "2": ["###", "..#", "###", "#..", "###"],
-    "3": ["###", "..#", ".##", "..#", "###"],
-    "7": ["###", "..#", ".#.", ".#.", ".#."],
-  };
-  const glyph = (c, ch, x, y, col, s = 1) => {
-    GLYPH[ch].forEach((row, j) => [...row].forEach((v, i) => {
+  // a node: 3×3 pixels centred on the cell (x, y)
+  const node = (c, x, y, col) => block(c, x - 1, y - 1, 3, 3, col);
+  const bitmap = (c, rows, x, y, col, s = 1) =>
+    rows.forEach((row, j) => [...row].forEach((v, i) => {
       if (v === "#") block(c, x + i * s, y + j * s, s, s, col);
     }));
+
+  /* 5×7 letters, same cut as the name at the top of the page */
+  const BIG = {
+    "3": ["####.", "....#", "....#", ".###.", "....#", "....#", "####."],
+    "7": ["#####", "....#", "...#.", "...#.", "..#..", "..#..", "..#.."],
+    H: ["#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
   };
 
-  /* ── backprop: forward pulse in green, gradients flow back in orange ── */
-  const L0 = [3, 8, 13], L1 = [5, 10], L2 = [8];
-  const NET = [];
-  L0.forEach(a => L1.forEach(b => NET.push([2, a + 1, 7, b + 1])));
-  L1.forEach(a => L2.forEach(b => NET.push([8, a + 1, 13, b + 1])));
+  /* ── backprop: the signal runs forward, the gradient comes back orange ── */
+  const LAYERS = [[3, [4, 12, 20]], [12, [8, 16]], [20, [12]]];
+  const EDGES = [];
+  LAYERS.slice(0, -1).forEach(([x0, a], i) => {
+    const [x1, b] = LAYERS[i + 1];
+    a.forEach((y0) => b.forEach((y1) => EDGES.push([x0, y0, x1, y1])));
+  });
   function backprop(c, f) {
-    NET.forEach(e => line(c, e[0], e[1], e[2], e[3], P.faint));
-    const t = f % 26;
-    let gx = null, col = null;
-    if (t <= 10) { gx = at(2, 14, t / 10); col = P.g2; }
-    else if (t >= 13 && t <= 23) { gx = at(14, 2, (t - 13) / 10); col = P.o2; }
-    if (gx !== null) NET.forEach(([x0, y0, x1, y1]) => {
-      if (gx >= x0 && gx <= x1) px(c, gx, at(y0, y1, (gx - x0) / (x1 - x0)), col);
+    const t = f % 34;
+    let x = null, col = P.snow;
+    if (t < 12) { x = at(3, 20, t / 11); col = P.blue; }
+    else if (t >= 16 && t < 28) { x = at(20, 3, (t - 16) / 11); col = P.orange; }
+    EDGES.forEach(([x0, y0, x1, y1]) => dotted(c, x0 + 0.5, y0 + 0.5, x1 + 0.5, y1 + 0.5));
+    if (x !== null) EDGES.forEach(([x0, y0, x1, y1]) => {
+      if (x > x0 && x < x1) px(c, x, at(y0, y1, (x - x0) / (x1 - x0)), col);
     });
-    L0.forEach(y => block(c, 1, y, 2, 2, P.g3));
-    L1.forEach(y => block(c, 7, y, 2, 2, P.g3));
-    L2.forEach(y => block(c, 13, y, 2, 2, P.g3));
+    LAYERS.forEach(([lx, ys]) => ys.forEach((y) =>
+      node(c, lx, y, x !== null && Math.abs(x - lx) < 2 ? col : P.snow)));
   }
-  backprop.still = 5;
 
   /* ── A*: the search leans toward the goal, then the path lights up ── */
   const AS = (() => {
-    const wall = (x, y) =>
-      (x >= 4 && x <= 6 && y >= 3 && y <= 9) ||
-      (x >= 9 && x <= 11 && y >= 6 && y <= 13);
-    const start = 14 * 16 + 1, goal = 1 * 16 + 14;
-    const h = i => Math.abs((i % 16) - 14) + Math.abs(((i / 16) | 0) - 1);
-    const g = new Array(256).fill(-1), prev = new Array(256).fill(-1);
+    const M = 12;
+    // one wall from below, one from above: no direct way, so it has to search
+    const wall = (x, y) => (x === 4 && y >= 4) || (x === 7 && y <= 7);
+    const start = 10 * M + 1, goal = 1 * M + 10;
+    const h = (i) => Math.abs((i % M) - 10) + Math.abs(((i / M) | 0) - 1);
+    const g = new Array(M * M).fill(Infinity), prev = new Array(M * M).fill(-1);
     const open = [start], closed = [];
     g[start] = 0;
     while (open.length) {
-      let bi = 0;
-      for (let k = 1; k < open.length; k++) {
-        const fa = g[open[k]] + h(open[k]), fb = g[open[bi]] + h(open[bi]);
-        if (fa < fb || (fa === fb && h(open[k]) < h(open[bi]))) bi = k;
-      }
-      const cur = open.splice(bi, 1)[0];
+      open.sort((a, b) => g[a] + h(a) - g[b] - h(b) || h(a) - h(b));
+      const cur = open.shift();
       closed.push(cur);
       if (cur === goal) break;
-      const x = cur % 16, y = (cur / 16) | 0;
-      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => {
-        const nx = x + dx, ny = y + dy;
-        if (nx < 0 || ny < 0 || nx > 15 || ny > 15 || wall(nx, ny)) return;
-        const ni = ny * 16 + nx;
-        if (g[ni] >= 0 && g[ni] <= g[cur] + 1) return;
+      const x = cur % M, y = (cur / M) | 0;
+      [[1, 0], [0, -1], [-1, 0], [0, 1]].forEach(([dx, dy]) => {
+        const nx = x + dx, ny = y + dy, ni = ny * M + nx;
+        if (nx < 0 || ny < 0 || nx >= M || ny >= M || wall(nx, ny) || g[ni] <= g[cur] + 1) return;
         g[ni] = g[cur] + 1;
         prev[ni] = cur;
         if (!open.includes(ni)) open.push(ni);
       });
     }
     const path = [];
-    let cur = goal;
-    while (cur >= 0) { path.push(cur); cur = prev[cur]; }
-    path.reverse();
-    return { wall, closed, path };
+    for (let i = goal; i >= 0; i = prev[i]) path.unshift(i);
+    return { M, wall, start, goal, closed, path };
   })();
   function astar(c, f) {
-    const searchT = Math.ceil(AS.closed.length / 3), pathT = Math.ceil(AS.path.length / 2);
-    const t = f % (searchT + pathT + 8);
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++)
-      if (AS.wall(x, y)) px(c, x, y, P.ink);
-    const n = Math.min(t * 3, AS.closed.length);
-    for (let i = 0; i < n; i++) {
-      const cell = AS.closed[i];
-      px(c, cell % 16, (cell / 16) | 0, i >= n - 3 && t <= searchT ? P.g2 : P.g1);
+    const searchT = Math.ceil(AS.closed.length / 3);
+    const t = f % (searchT + AS.path.length + 12);
+    const seen = new Set(AS.closed.slice(0, t * 3));
+    const path = new Set(AS.path.slice(0, Math.max(0, t - searchT)));
+    for (let i = 0; i < AS.M * AS.M; i++) {
+      const x = i % AS.M, y = (i / AS.M) | 0, cx = x * 2 + 1, cy = y * 2 + 1;
+      if (AS.wall(x, y)) block(c, cx - 1, cy - 1, 2, 2, P.dot);
+      else if (path.has(i)) dot(c, cx, cy, 0.8, P.snow);
+      else if (seen.has(i)) dot(c, cx, cy, 0.6, P.blue);
+      else dot(c, cx, cy, 0.3, P.faint);
     }
-    if (t > searchT) AS.path.slice(0, (t - searchT) * 2)
-      .forEach(i => px(c, i % 16, (i / 16) | 0, P.o2));
-    px(c, 1, 14, P.g4);
-    px(c, 14, 1, P.o3);
+    block(c, (AS.start % AS.M) * 2, ((AS.start / AS.M) | 0) * 2, 2, 2, P.snow);
+    block(c, (AS.goal % AS.M) * 2, ((AS.goal / AS.M) | 0) * 2, 2, 2, P.orange);
   }
-  astar.still = Math.ceil(AS.closed.length / 3) + Math.ceil(AS.path.length / 2);
 
   /* ── graph: a token walks the edges ── */
-  const GN = [[3, 2], [12, 2], [8, 7], [3, 12], [13, 11], [7, 13]];
-  const GE = [[0, 2], [1, 2], [2, 4], [4, 5], [5, 3], [3, 0], [1, 4], [2, 3]];
+  const GN = [[4, 4], [18, 3], [12, 11], [3, 16], [20, 14], [12, 21]];
+  const GE = [[0, 1], [0, 2], [1, 2], [2, 4], [4, 5], [5, 3], [3, 0], [1, 4], [2, 3]];
   const GW = [0, 2, 1, 4, 5, 3];
   function graph(c, f) {
+    const leg = Math.floor(f / 7) % GW.length, u = (f % 7) / 7;
+    const from = GW[leg], to = GW[(leg + 1) % GW.length];
     GE.forEach(([a, b]) =>
-      line(c, GN[a][0] + 1, GN[a][1] + 1, GN[b][0] + 1, GN[b][1] + 1, P.faint));
-    const leg = ((f / 5) | 0) % GW.length, u = (f % 5) / 5;
-    const A = GN[GW[leg]], B = GN[GW[(leg + 1) % GW.length]];
-    GN.forEach(([x, y], i) =>
-      block(c, x, y, 2, 2, i === GW[(leg + 1) % GW.length] ? P.g2 : P.g3));
-    px(c, at(A[0] + 1, B[0] + 1, u), at(A[1] + 1, B[1] + 1, u), P.o2);
+      dotted(c, GN[a][0] + 0.5, GN[a][1] + 0.5, GN[b][0] + 0.5, GN[b][1] + 0.5));
+    GN.forEach(([x, y], i) => node(c, x, y, i === from && u < 0.4 ? P.blue : P.snow));
+    const x = Math.round(at(GN[from][0], GN[to][0], u)), y = Math.round(at(GN[from][1], GN[to][1], u));
+    if (u > 0.2) block(c, x, y, 2, 2, P.blue);
   }
-  graph.still = 7;
 
-  /* ── higgs: two beams collide, a diamond burst, then the H ── */
+  /* ── higgs: two beams collide, rings of dots fly out, the H remains ── */
   function higgs(c, f) {
-    const t = f % 23;
-    if (t <= 8) {
-      for (let k = 0; k < 3; k++) {
-        const x = t - k;
-        if (x < 0 || x > 7) continue;
-        const col = [P.y, P.o2, P.o3][k];
-        px(c, x, 8, col);
-        px(c, 15 - x, 8, col);
+    const t = f % 40;
+    if (t < 10) {
+      for (let x = 1; x < N; x += 2) dot(c, x, 12, 0.3, P.faint);
+      for (let k = 0; k < 4; k++) {
+        const x = t + 1 - k;
+        if (x < 0) continue;
+        const col = k ? P.deep : P.blue;
+        block(c, x, 11, 1, 2, col);
+        block(c, N - 1 - x, 11, 1, 2, col);
       }
-    } else if (t <= 13) {
-      const r = t - 8, col = [P.y, P.y, P.o1, P.o2, P.o3, P.r][r];
-      for (let dx = 0; dx <= r; dx++) {
-        const dy = r - dx;
-        px(c, 7 - dx, 8 - dy, col); px(c, 8 + dx, 8 - dy, col);
-        px(c, 7 - dx, 8 + dy, col); px(c, 8 + dx, 8 + dy, col);
-      }
-    } else if (t <= 21) {
-      ["#.#", "#.#", "###", "#.#", "#.#"].forEach((row, j) =>
-        [...row].forEach((v, i) => { if (v === "#") px(c, 6 + i, 6 + j, P.ink); }));
+      return;
     }
+    const r = (t - 10) * 1.5;
+    [0, 3, 6].forEach((lag, k) => {
+      const q = r - lag;
+      if (q < 1 || q > 12) return;
+      const n = 8 + k * 4;
+      for (let i = 0; i < n; i++) {
+        const a = ((i + k / 2) / n) * Math.PI * 2;
+        dot(c, 12 + Math.cos(a) * q, 12 + Math.sin(a) * q, at(0.75, 0.25, q / 12), k ? P.dot : P.orange);
+      }
+    });
+    if (t === 10) block(c, 10, 10, 4, 4, P.snow);
+    if (t > 13 && t < 38) bitmap(c, BIG.H, 7, 5, P.snow, 2);
   }
-  higgs.still = 17;
 
-  /* ── gluon: two quarks trade color charge over a wobbling spring ── */
+  /* ── gluon: two quarks trade colour charge over a wobbling spring ── */
   function gluon(c, f) {
-    const swap = ((f / 12) | 0) % 2;
-    const cA = swap ? P.b : P.r, cB = swap ? P.r : P.b;
-    block(c, 2, 7, 3, 3, cA);
-    block(c, 11, 7, 3, 3, cB);
-    for (let x = 5; x <= 10; x++) {
-      const y = 8 + Math.round(Math.sin((x + f) * 1.1) * 1.6);
-      px(c, x, y, x % 2 ? cA : cB);
+    const t = f % 40, swapped = t >= 20, u = Math.min(1, (t % 20) / 14);
+    const [a, b] = swapped ? [P.orange, P.blue] : [P.blue, P.orange];
+    // confinement: they drift apart and get pulled back
+    const pull = Math.round(Math.sin((f / 20) * Math.PI) ** 2 * 2);
+    const l = 2 - pull, r = 18 + pull;
+    const from = l + 4, to = r - 1, g = Math.round(at(from, to, u));
+    for (let x = from; x <= to; x++) {
+      const y = 12 + Math.round(Math.sin((x + f) * 0.8) * 2);
+      const mine = Math.abs(x - g) < 2, other = Math.abs(from + to - x - g) < 2;
+      px(c, x, y, u < 1 && mine ? a : u < 1 && other ? b : P.dot);
     }
+    // the charge has arrived: both quarks change colour
+    [[l, u < 1 ? a : b], [r, u < 1 ? b : a]].forEach(([x, col]) => {
+      block(c, x, 10, 4, 4, col);
+      px(c, x + 1, 11, P.snow);
+    });
   }
-  gluon.still = 3;
 
-  /* ── neutrino: sails through the lattice, oscillating flavor as it goes ── */
+  /* ── neutrino: sails through the lattice, which never notices ── */
   function neutrino(c, f) {
-    for (let x = 2; x <= 14; x += 3)
-      for (let y = 2; y <= 14; y += 3) px(c, x, y, P.faint);
-    const t = f % 22, flavors = [P.g2, P.o2, P.b];
-    for (let k = 0; k < 4; k++) {
-      const s = t - k;
-      if (s < 0 || s > 15) continue;
-      px(c, s, 15 - s, k === 0 ? flavors[((s / 5) | 0) % 3] : P.g1);
+    for (let x = 3; x < N; x += 3)
+      for (let y = 3; y < N; y += 3) dot(c, x, y, 0.42, P.faint);
+    const t = f % 30, flavor = [P.blue, P.snow, P.orange][Math.floor(t / 8) % 3];
+    for (let k = 7; k >= 0; k--) {
+      const s = t - k, y = N - 2 - s;
+      if (s < 0 || y < 0) continue;
+      if (k) { if (k % 2 === 0) px(c, s, y + 1, k < 5 ? P.dot : P.faint); }
+      else block(c, s, y, 2, 2, flavor);
     }
   }
-  neutrino.still = 8;
 
-  /* ── titanium: a periodic-table tile with a scanline running the border ── */
+  /* ── titanium: its tile in the periodic table, a glint along the frame ── */
+  const FRAME = [];
+  for (let i = 1; i < 23; i += 2) FRAME.push([i, 1]);
+  for (let i = 1; i < 23; i += 2) FRAME.push([23, i]);
+  for (let i = 23; i > 1; i -= 2) FRAME.push([i, 23]);
+  for (let i = 23; i > 1; i -= 2) FRAME.push([1, i]);
   function titanium(c, f) {
-    for (let i = 0; i < 16; i++) {
-      px(c, i, 0, P.faint); px(c, i, 15, P.faint);
-      px(c, 0, i, P.faint); px(c, 15, i, P.faint);
-    }
-    const p = f % 60;
-    let sx, sy;
-    if (p < 15) { sx = p; sy = 0; }
-    else if (p < 30) { sx = 15; sy = p - 15; }
-    else if (p < 45) { sx = 45 - p; sy = 15; }
-    else { sx = 0; sy = 60 - p; }
-    px(c, sx, sy, P.o2);
-    glyph(c, "2", 8, 2, P.o2);
-    glyph(c, "2", 12, 2, P.o2);
-    block(c, 2, 8, 5, 1, P.ink);
-    block(c, 4, 8, 1, 6, P.ink);
-    px(c, 8, 9, P.ink);
-    block(c, 8, 11, 1, 3, P.ink);
+    const glint = f % (FRAME.length + 16);
+    FRAME.forEach(([x, y], i) => {
+      const lag = glint - i;
+      if (lag >= 0 && lag < 5) dot(c, x, y, 0.8 - lag * 0.08, lag < 2 ? P.snow : P.blue);
+      else dot(c, x, y, 0.45, P.faint);
+    });
+    const two = ["###", "..#", "###", "#..", "###"];
+    bitmap(c, two, 4, 4, P.blue);
+    bitmap(c, two, 8, 4, P.blue);
+    block(c, 5, 11, 8, 2, P.snow);
+    block(c, 8, 11, 2, 9, P.snow);
+    block(c, 15, 11, 2, 2, P.snow);
+    block(c, 15, 14, 2, 6, P.snow);
   }
-  titanium.still = 3;
+
+  /* ── planck: down the energy ladder, one photon per jump ── */
+  const LV = [5, 9, 14, 21];
+  // small gap: long orange wave, big gap: short blue one
+  const PHOTON = [[P.orange, 0.7], [P.snow, 1], [P.blue, 1.6]];
+  function planck(c, f) {
+    const t = f % 46, stage = Math.min(3, Math.floor(t / 13)), s = t - stage * 13;
+    LV.forEach((y) => { for (let x = 2; x <= 14; x += 2) dot(c, x, y + 0.5, 0.5, P.faint); });
+    const jumped = stage < 3 && s >= 4;
+    const y = LV[stage + (jumped ? 1 : 0)];
+    if (jumped && s === 4) for (let q = LV[stage]; q < y - 2; q += 2) dot(c, 8.5, q, 0.4, P.blue);
+    block(c, 7, y - 3, 3, 3, P.blue);
+    if (!jumped) return;
+    const [col, k] = PHOTON[stage];
+    for (let q = 0; q < 7; q++) {
+      const x = 11 + (s - 4) * 2 - q;
+      if (x >= 12 && x < N) px(c, x, y - 2 + Math.round(Math.sin(x * k) * 1.4), col);
+    }
+  }
+
+  /* ── 73 & 37: mirror primes, wiped into each other; binary underneath ── */
+  const pair = (a, b) => {
+    const grid = document.createElement("canvas");
+    grid.width = grid.height = N;
+    const g = grid.getContext("2d");
+    bitmap(g, BIG[a], 1, 2, P.snow, 2);
+    bitmap(g, BIG[b], 13, 2, P.snow, 2);
+    return grid;
+  };
+  const P73 = pair("7", "3"), P37 = pair("3", "7");
+  function emirp(c, f) {
+    const t = f % 48, now = t < 24 ? P73 : P37, old = t < 24 ? P37 : P73;
+    const cut = Math.min(N, (t % 24) * 4);
+    if (cut) c.drawImage(now, 0, 0, cut, N, 0, 0, cut, N);
+    if (cut < N) {
+      c.drawImage(old, cut, 0, N - cut, N, cut, 0, N - cut, N);
+      block(c, cut, 1, 1, 16, P.blue);
+    }
+    const bits = t < 24 ? "1001001" : "100101";
+    const x0 = 12 - (bits.length - 1) * 1.5;
+    [...bits].forEach((b, i) =>
+      dot(c, x0 + i * 3, 21, b === "1" ? 0.95 : 0.4, b === "1" ? P.blue : P.dot));
+  }
 
   /* ── euler: e^iθ orbits the unit circle; at θ = π it lands on −1 ── */
-  const EC = [];
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2;
-    EC.push([Math.round(8 + 6 * Math.cos(a)), Math.round(8 - 6 * Math.sin(a))]);
-  }
+  const TURN = 32;
+  const onCircle = (i) => {
+    const a = (i / TURN) * Math.PI * 2;
+    return [12 + 9.5 * Math.cos(a), 12 - 9.5 * Math.sin(a)];
+  };
   function euler(c, f) {
-    EC.forEach(([x, y]) => px(c, x, y, P.faint));
-    px(c, 8, 8, P.faint);
-    const i = f % 24;
-    [P.o3, P.o2, P.o1, P.y].forEach((col, k) => {
-      const [x, y] = EC[(i - k + 24) % 24];
-      px(c, x, y, col);
-    });
-    if (i === 12) block(c, 1, 7, 3, 3, P.g2);
-    else px(c, 2, 8, P.g3);
-  }
-  euler.still = 12;
-
-  /* ── gauss: samples pile up into a bell curve ── */
-  const GA = (() => {
-    const target = [];
-    let sum = 0;
-    for (let x = 0; x < 16; x++) {
-      const h = Math.round(12 * Math.exp(-((x - 7.5) ** 2) / (2 * 3.1 ** 2)));
-      target.push(h);
-      sum += h;
+    // hold for a moment at π
+    const t = f % (TURN + 10), i = t <= 16 ? t : Math.max(16, t - 10);
+    const landed = i === 16;
+    for (let q = 1; q < N; q += 2) { dot(c, q, 12, 0.26, P.faint); dot(c, 12, q, 0.26, P.faint); }
+    for (let q = 0; q < TURN; q++) {
+      const lag = (i - q + TURN) % TURN;
+      dot(c, ...onCircle(q), lag < 9 ? 0.75 - lag * 0.03 : 0.45, lag < 9 ? P.blue : P.dot);
     }
-    const rem = target.slice(), order = [];
+    const [x, y] = onCircle(i);
+    dotted(c, 12, 12, x, y, landed ? P.orange : P.snow);
+    block(c, Math.round(x - 1.5), Math.round(y - 1.5), 3, 3, landed ? P.orange : P.snow);
+  }
+
+  /* ── gauss: samples fall like snow and pile up into the bell ── */
+  const GA = (() => {
+    const target = Array.from({ length: 12 }, (_, x) =>
+      Math.round(9.5 * Math.exp(-((x - 5.5) ** 2) / (2 * 2.2 ** 2))));
+    const rem = target.slice(), h = new Array(12).fill(0), drops = [];
     let seed = 7;
     const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
-    for (let i = 0; i < sum; i++) {
-      let x;
-      do { x = (rnd() * 16) | 0; } while (!rem[x]);
-      rem[x]--;
-      order.push(x);
+    const total = target.reduce((a, b) => a + b);
+    while (drops.length < total) {
+      const x = (rnd() * 12) | 0;
+      if (rem[x]) { rem[x]--; drops.push([x, 11 - h[x]++]); }
     }
-    return { target, order, sum, fillT: Math.ceil(sum / 3) };
+    return { target, drops };
   })();
   function gauss(c, f) {
-    const t = f % (GA.fillT + 10);
-    const n = Math.min(t * 3, GA.sum), h = new Array(16).fill(0);
-    for (let i = 0; i < n; i++) h[GA.order[i]]++;
-    for (let x = 0; x < 16; x++)
-      for (let y = 0; y < h[x]; y++)
-        px(c, x, 15 - y, y === h[x] - 1 ? P.g2 : P.g3);
-    if (t > GA.fillT)
-      for (let x = 0; x < 16; x++)
-        if (GA.target[x]) px(c, x, 15 - GA.target[x], P.o2);
+    const t = f % (GA.drops.length + 30), full = t > GA.drops.length + 6;
+    for (let x = 0; x < 12; x++) dot(c, x * 2 + 1, 23, 0.3, P.faint);
+    GA.drops.forEach(([x, row], i) => {
+      const y = (t - i) * 2;
+      if (y < 0) return;
+      const top = full && row === 12 - GA.target[x];
+      if (y < row) dot(c, x * 2 + 1, y * 2 + 1, 0.6, P.snow);
+      else dot(c, x * 2 + 1, row * 2 + 1, 0.78, top ? P.orange : P.blue);
+    });
   }
-  gauss.still = GA.fillT + 2;
 
-  /* ── batman: the signal, flickering over the city ── */
+  /* ── batman: the signal over a sleeping city ── */
   const BAT = [
-    "......#.#......",
-    ".....#####.....",
-    ".#############.",
-    "###############",
-    "###############",
-    ".####.###.####.",
-    "..##...#...##..",
+    ".......#...#.......",
+    "...#...#####...#...",
+    ".###...#####...###.",
+    "###################",
+    "###################",
+    "###################",
+    ".#################.",
+    "..###.#######.###..",
+    "...#...#####...#...",
+    ".........#.........",
   ];
+  const CITY = [2, 3, 3, 1, 2, 2, 1, 1, 3, 1, 2, 2];
   function batman(c, f) {
-    const bright = f % 20 < 2 ? P.o1 : P.y;
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-      if (((x - 7.5) / 7.4) ** 2 + ((y - 8) / 5.4) ** 2 <= 1) px(c, x, y, bright);
-    }
-    BAT.forEach((row, j) =>
-      [...row].forEach((v, i) => { if (v === "#") px(c, i, 5 + j, P.ink); }));
-  }
-  batman.still = 5;
-
-  /* ── 73 & 37: the emirp pair, with 73's binary palindrome below ── */
-  function emirp(c, f) {
-    const is73 = ((f / 14) | 0) % 2 === 0;
-    const col = is73 ? P.o2 : P.g3, dot = is73 ? P.g3 : P.o2;
-    glyph(c, is73 ? "7" : "3", 1, 1, col, 2);
-    glyph(c, is73 ? "3" : "7", 9, 1, col, 2);
-    const bits = is73 ? [1, 0, 0, 1, 0, 0, 1] : [1, 0, 0, 1, 0, 1];
-    const x0 = (16 - bits.length) >> 1;
-    bits.forEach((b, i) => px(c, x0 + i, 13, b ? dot : P.faint));
-  }
-  emirp.still = 3;
-
-  /* ── planck: discrete jumps down the energy ladder, one photon each ── */
-  const LV = [5, 7, 10, 14];
-  function planck(c, f) {
-    LV.forEach(y => { for (let x = 2; x <= 7; x++) px(c, x, y, P.faint); });
-    const t = f % 30, stage = (t / 8) | 0;
-    if (stage > 2) { block(c, 4, LV[0] - 2, 2, 2, P.g3); return; }
-    const s = t % 8, gap = LV[stage + 1] - LV[stage];
-    const ey = s < 2 ? LV[stage] : LV[stage + 1];
-    block(c, 4, ey - 2, 2, 2, P.g3);
-    if (s >= 2) {
-      const col = { 2: P.r, 3: P.o2, 4: P.b }[gap];
-      for (let q = 0; q < 3; q++) {
-        const x = Math.round(8 + (s - 2) * 1.5) - q;
-        if (x < 8 || x > 15) continue;
-        px(c, x, LV[stage + 1] - 2 + Math.round(Math.sin(x * gap * 0.6)), col);
+    const off = f % 44 === 0 || f % 44 === 2; // the lamp stutters
+    CITY.forEach((h, i) => {
+      for (let r = 0; r < h; r++) {
+        const lit = (i * 7 + r * 5 + Math.floor(f / 20)) % 11 === 0;
+        dot(c, i * 2 + 1, 23 - r * 2, lit ? 0.6 : 0.4, lit ? P.signal : P.faint);
       }
-    }
+    });
+    for (let y = 0; y < 17; y++) for (let x = 0; x < N; x++)
+      if (((x - 11.5) / 12) ** 2 + ((y - 8) / 8.2) ** 2 <= 1) px(c, x, y, off ? P.faint : P.signal);
+    // 19 wide in 24: sits half a cell left, so draw it on the half
+    c.save();
+    c.translate(0.5, 0);
+    bitmap(c, BAT, 2, 3, P.night);
+    c.restore();
   }
-  planck.still = 12;
 
   /* ── bootstrap ── */
   const R = {
@@ -308,17 +331,24 @@
   };
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const tiles = [...document.querySelectorAll(".fav-tile")];
-  const views = tiles
-    .map(t => ({ c: t.querySelector(".fav-viz").getContext("2d"), fn: R[t.dataset.viz] }))
-    .filter(v => v.fn);
+  // 12 device pixels per cell: round dots and crisp pixels up to 3× screens
+  const views = tiles.map((t) => {
+    const canvas = t.querySelector(".fav-viz");
+    canvas.width = canvas.height = N * 12;
+    const c = canvas.getContext("2d");
+    c.scale(12, 12);
+    c.imageSmoothingEnabled = false;
+    return { c, fn: R[t.dataset.viz] };
+  });
   const draw = (v, f) => {
-    v.c.clearRect(0, 0, 16, 16);
+    v.c.clearRect(0, 0, N, N);
     v.fn(v.c, f);
   };
   /* Always animate: these are tiny 7 fps pixel tiles, and iOS "Reduce
      Motion" would otherwise freeze them to a single frame. */
   let f = 0;
-  setInterval(() => { f++; views.forEach(v => draw(v, f)); }, 150);
+  views.forEach((v) => draw(v, f));
+  setInterval(() => { f++; views.forEach((v) => draw(v, f)); }, 150);
 
   /* museum placard: hover (mouse) or tap selects a specimen */
   const placard = document.getElementById("fav-placard");
